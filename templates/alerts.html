@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}SNS Alert History{% endblock %}
+{% block page_title %}Automated SNS Alert History{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">Low-Stock &amp; Audit Notifications ({{ alerts|length }})</h2>
+      <p style="font-size:0.84rem; color:var(--muted);">Automatically dispatched via Amazon SNS when stock falls below threshold.</p>
+    </div>
+    {% if active_user.role == 'admin' %}
+    <form method="POST" action="{{ url_for('run_audit') }}">
+      <button type="submit" class="btn btn-warning">Run Stock &amp; Expiry Audit Now</button>
+    </form>
+    {% endif %}
+  </div>
+
+  {% if alerts %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Timestamp</th>
+          <th>Alert Type</th>
+          <th>Medicine / Batch</th>
+          <th>Subject &amp; Message</th>
+          <th>Triggered By</th>
+          <th>Delivery Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for a in alerts %}
+        <tr>
+          <td class="mono">{{ a.created_at }}</td>
+          <td>
+            {% if a.alert_type == 'OUT_OF_STOCK' %}
+              <span class="badge badge-danger">OUT OF STOCK</span>
+            {% elif a.alert_type == 'LOW_STOCK' %}
+              <span class="badge badge-warning">LOW STOCK</span>
+            {% else %}
+              <span class="badge badge-info">{{ a.alert_type }}</span>
+            {% endif %}
+          </td>
+          <td>
+            <strong>{{ a.medicine_name }}</strong><br />
+            <span class="mono">{{ a.batch_number }}</span>
+          </td>
+          <td>
+            <strong>{{ a.subject }}</strong>
+            <details style="margin-top:0.35rem;">
+              <summary style="cursor:pointer; font-size:0.8rem; color:var(--primary);">View email body</summary>
+              <pre class="mono" style="white-space:pre-wrap; background:#f8fafc; padding:0.6rem; border-radius:6px; margin-top:0.35rem;">{{ a.message }}</pre>
+            </details>
+          </td>
+          <td class="mono">{{ a.triggered_by }}</td>
+          <td>
+            {% if a.delivered %}
+              <span class="badge badge-success">{{ a.delivery_status }}</span>
+            {% else %}
+              <span class="badge badge-danger">{{ a.delivery_status }}</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <div class="empty-state">No alerts recorded yet. Dispense or add a medicine below its threshold to trigger an automated SNS alert.</div>
+  {% endif %}
+</div>
+{% endblock %}

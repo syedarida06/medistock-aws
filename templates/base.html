@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}MediStock{% endblock %} | Medical Inventory & Stock Monitor</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+  {% if active_user %}
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-icon">+</div>
+        <div>
+          <div class="brand-title">MediStock</div>
+          <div class="brand-sub">Cloud Inventory &amp; Alerts</div>
+        </div>
+      </div>
+
+      <nav class="nav-links">
+        <a class="nav-link {% if request.endpoint == 'dashboard' %}active{% endif %}" href="{{ url_for('dashboard') }}">Dashboard</a>
+        <a class="nav-link {% if request.endpoint in ('inventory', 'add_medicine', 'edit_medicine') %}active{% endif %}" href="{{ url_for('inventory') }}">Medicine Inventory</a>
+        {% if active_user.role == 'admin' %}
+        <a class="nav-link {% if request.endpoint == 'add_medicine' %}active{% endif %}" href="{{ url_for('add_medicine') }}">+ Add Medicine</a>
+        {% endif %}
+        <a class="nav-link {% if request.endpoint == 'alerts' %}active{% endif %}" href="{{ url_for('alerts') }}">SNS Alert History</a>
+        {% if active_user.role == 'admin' %}
+        <a class="nav-link {% if request.endpoint == 'users' %}active{% endif %}" href="{{ url_for('users') }}">Users &amp; Roles</a>
+        {% endif %}
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-pill">
+          <div><strong>{{ active_user.name }}</strong></div>
+          <div class="mono">{{ active_user.email }}</div>
+          <span class="user-role">{{ active_user.role }}</span>
+        </div>
+        <a href="{{ url_for('logout') }}" class="btn btn-secondary btn-sm" style="width: 100%;">Log Out</a>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-title">{% block page_title %}MediStock{% endblock %}</div>
+        <span class="mode-badge">{{ storage_mode_label }}</span>
+      </header>
+
+      <main class="content">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            <div class="flash-list">
+              {% for category, msg in messages %}
+                <div class="alert alert-{{ category }}">{{ msg }}</div>
+              {% endfor %}
+            </div>
+          {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+  {% else %}
+    {% block auth_content %}{% endblock %}
+  {% endif %}
+</body>
+</html>

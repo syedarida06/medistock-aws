@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Register{% endblock %}
+
+{% block auth_content %}
+<div class="auth-wrapper">
+  <div class="auth-card">
+    <div class="auth-header">
+      <div class="brand-icon">+</div>
+      <h1>Create MediStock Account</h1>
+      <p>
+        {% if is_first_setup %}
+          First registered account automatically receives <strong>Admin</strong> privileges.
+        {% else %}
+          New accounts start with <strong>Pharmacist</strong> access (Admins can upgrade roles).
+        {% endif %}
+      </p>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flash-list">
+          {% for category, msg in messages %}
+            <div class="alert alert-{{ category }}">{{ msg }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    <form method="POST" action="{{ url_for('register') }}">
+      <div class="form-group">
+        <label for="name">Full Name</label>
+        <input id="name" name="name" type="text" required placeholder="Dr. Priya Sharma" />
+      </div>
+      <div class="form-group">
+        <label for="email">Email Address</label>
+        <input id="email" name="email" type="email" required placeholder="priya@hospital.org" />
+      </div>
+      <div class="form-group">
+        <label for="password">Password (min 6 characters)</label>
+        <input id="password" name="password" type="password" minlength="6" required placeholder="Create password" />
+      </div>
+      <div class="form-group">
+        <label for="confirm_password">Confirm Password</label>
+        <input id="confirm_password" name="confirm_password" type="password" minlength="6" required placeholder="Re-enter password" />
+      </div>
+      <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 0.4rem;">Register</button>
+    </form>
+
+    <div class="auth-footer">
+      Already have an account? <a href="{{ url_for('login') }}">Sign in</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

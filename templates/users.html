@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Users &amp; Access Control{% endblock %}
+{% block page_title %}Role-Based Access Control (RBAC){% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">Registered Staff &amp; Admins ({{ users|length }})</h2>
+      <p style="font-size:0.84rem; color:var(--muted);">
+        <strong>Admin:</strong> Full CRUD, Audit, User Role Control &nbsp;|&nbsp;
+        <strong>Pharmacist:</strong> View Inventory, Dispense &amp; Restock, View Alerts
+      </p>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Email</th>
+          <th>Current Role</th>
+          <th>Created At</th>
+          <th>Change Role</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in users %}
+        <tr>
+          <td><strong>{{ u.name }}</strong></td>
+          <td class="mono">{{ u.email }}</td>
+          <td>
+            {% if u.role == 'admin' %}
+              <span class="badge badge-info">Admin</span>
+            {% else %}
+              <span class="badge badge-success">Pharmacist</span>
+            {% endif %}
+          </td>
+          <td class="mono">{{ u.created_at }}</td>
+          <td>
+            {% if u.email == active_user.email %}
+              <span style="font-size:0.8rem; color:var(--muted);">Current session</span>
+            {% else %}
+              <form method="POST" action="{{ url_for('update_user_role') }}" class="inline-adjust">
+                <input type="hidden" name="email" value="{{ u.email }}" />
+                <select name="role" style="width:auto;">
+                  <option value="pharmacist" {% if u.role == 'pharmacist' %}selected{% endif %}>Pharmacist</option>
+                  <option value="admin" {% if u.role == 'admin' %}selected{% endif %}>Admin</option>
+                </select>
+                <button type="submit" class="btn btn-secondary btn-sm">Update</button>
+              </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

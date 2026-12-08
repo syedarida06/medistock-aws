@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}Inventory{% endblock %}
+{% block page_title %}Medicine Inventory Management{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-header">
+    <h2 class="card-title">All Medicines ({{ medicines|length }})</h2>
+    {% if active_user.role == 'admin' %}
+    <a href="{{ url_for('add_medicine') }}" class="btn btn-primary">+ Add New Medicine</a>
+    {% endif %}
+  </div>
+
+  <form method="GET" action="{{ url_for('inventory') }}" class="filter-bar">
+    <input type="text" name="q" value="{{ query }}" placeholder="Search name, batch, manufacturer..." />
+    <select name="category">
+      <option value="">All Categories</option>
+      {% for cat in categories %}
+      <option value="{{ cat }}" {% if category_filter == cat %}selected{% endif %}>{{ cat }}</option>
+      {% endfor %}
+    </select>
+    <select name="status">
+      <option value="all" {% if status_filter == 'all' %}selected{% endif %}>All Statuses</option>
+      <option value="low" {% if status_filter == 'low' %}selected{% endif %}>Low Stock</option>
+      <option value="out" {% if status_filter == 'out' %}selected{% endif %}>Out of Stock</option>
+      <option value="expiring" {% if status_filter == 'expiring' %}selected{% endif %}>Expiring (&le; 30 Days)</option>
+      <option value="expired" {% if status_filter == 'expired' %}selected{% endif %}>Expired</option>
+    </select>
+    <button type="submit" class="btn btn-secondary">Filter</button>
+    <a href="{{ url_for('inventory') }}" class="btn btn-secondary">Reset</a>
+  </form>
+
+  {% if medicines %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Medicine</th>
+          <th>Batch &amp; Expiry</th>
+          <th>Stock</th>
+          <th>Threshold</th>
+          <th>Status</th>
+          <th>Quick Dispense / Restock</th>
+          {% if active_user.role == 'admin' %}
+          <th>Admin Actions</th>
+          {% endif %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for m in medicines %}
+        <tr>
+          <td>
+            <strong>{{ m.name }}</strong><br />
+            <span style="font-size:0.78rem; color:var(--muted);">{{ m.category }} &bull; {{ m.manufacturer }}</span>
+          </td>
+          <td>
+            <span class="mono">{{ m.batch_number }}</span><br />
+            <span style="font-size:0.8rem;">Exp: {{ m.expiry_date }}</span>
+            {% if m.expiry_status == 'expired' %}
+              <span class="badge badge-danger">Expired</span>
+            {% elif m.expiry_status == 'expiring_soon' %}
+              <span class="badge badge-warning">{{ m.days_to_expiry }}d left</span>
+            {% endif %}
+          </td>
+          <td><strong>{{ m.quantity }}</strong> {{ m.unit }}</td>
+          <td>{{ m.threshold }} {{ m.unit }}</td>
+          <td>
+            {% if m.stock_status == 'out_of_stock' %}
+              <span class="badge badge-danger">Out of Stock</span>
+            {% elif m.stock_status == 'low_stock' %}
+              <span class="badge badge-warning">Low Stock</span>
+            {% else %}
+              <span class="badge badge-success">In Stock</span>
+            {% endif %}
+          </td>
+          <td>
+            <form method="POST" action="{{ url_for('adjust_stock', medicine_id=m.medicine_id) }}" class="inline-adjust">
+              <input type="number" name="amount" min="1" value="1" required aria-label="Quantity" />
+              <button type="submit" name="action" value="dispense" class="btn btn-warning btn-sm" title="Dispense stock">- Dispense</button>
+              <button type="submit" name="action" value="restock" class="btn btn-primary btn-sm" title="Restock">+ Restock</button>
+            </form>
+          </td>
+          {% if active_user.role == 'admin' %}
+          <td>
+            <div class="actions-cell">
+              <a href="{{ url_for('edit_medicine', medicine_id=m.medicine_id) }}" class="btn btn-secondary btn-sm">Edit</a>
+              <form method="POST" action="{{ url_for('delete_medicine', medicine_id=m.medicine_id) }}" onsubmit="return confirm('Delete {{ m.name }}?');">
+                <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+              </form>
+            </div>
+          </td>
+          {% endif %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <div class="empty-state">
+      No medicines found matching your filters.
+      {% if active_user.role == 'admin' %}
+        <a href="{{ url_for('add_medicine') }}">Add your first medicine</a>.
+      {% endif %}
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

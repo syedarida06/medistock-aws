@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Real-Time Inventory Dashboard{% endblock %}
+
+{% block content %}
+<div class="kpi-grid">
+  <div class="kpi-card primary">
+    <div class="kpi-label">Total Medicines</div>
+    <div class="kpi-value">{{ stats.total_medicines }}</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Total Stock Units</div>
+    <div class="kpi-value">{{ stats.total_units }}</div>
+  </div>
+  <div class="kpi-card warning">
+    <div class="kpi-label">Low Stock Alerts</div>
+    <div class="kpi-value">{{ stats.low_stock_count }}</div>
+  </div>
+  <div class="kpi-card danger">
+    <div class="kpi-label">Out of Stock</div>
+    <div class="kpi-value">{{ stats.out_of_stock_count }}</div>
+  </div>
+  <div class="kpi-card warning">
+    <div class="kpi-label">Expiring (&le; 30 Days)</div>
+    <div class="kpi-value">{{ stats.expiring_soon_count }}</div>
+  </div>
+  <div class="kpi-card danger">
+    <div class="kpi-label">Expired Batches</div>
+    <div class="kpi-value">{{ stats.expired_count }}</div>
+  </div>
+</div>
+
+<div class="grid-2">
+  <section class="card">
+    <div class="card-header">
+      <h2 class="card-title">Low &amp; Out-of-Stock Watchlist</h2>
+      <a href="{{ url_for('inventory', status='low') }}" class="btn btn-secondary btn-sm">View All</a>
+    </div>
+    {% if low_stock_meds %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Medicine</th>
+            <th>Batch</th>
+            <th>Qty / Min</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for m in low_stock_meds %}
+          <tr>
+            <td><strong>{{ m.name }}</strong></td>
+            <td class="mono">{{ m.batch_number }}</td>
+            <td>{{ m.quantity }} / {{ m.threshold }} {{ m.unit }}</td>
+            <td>
+              {% if m.stock_status == 'out_of_stock' %}
+                <span class="badge badge-danger">Out of Stock</span>
+              {% else %}
+                <span class="badge badge-warning">Low Stock</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+      <div class="empty-state">All medicine stock levels are above minimum thresholds.</div>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <div class="card-header">
+      <h2 class="card-title">Expiry Monitoring</h2>
+      <a href="{{ url_for('inventory', status='expiring') }}" class="btn btn-secondary btn-sm">Check Expiry</a>
+    </div>
+    {% if expiring_meds %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Medicine</th>
+            <th>Batch</th>
+            <th>Expiry Date</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for m in expiring_meds %}
+          <tr>
+            <td><strong>{{ m.name }}</strong></td>
+            <td class="mono">{{ m.batch_number }}</td>
+            <td>{{ m.expiry_date }}</td>
+            <td>
+              {% if m.expiry_status == 'expired' %}
+                <span class="badge badge-danger">Expired</span>
+              {% else %}
+                <span class="badge badge-warning">{{ m.days_to_expiry }}d left</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+      <div class="empty-state">No expired or near-expiry batches within 30 days.</div>
+    {% endif %}
+  </section>
+</div>
+
+<section class="card">
+  <div class="card-header">
+    <h2 class="card-title">Recent SNS Stock Notifications</h2>
+    <div style="display:flex; gap:0.5rem;">
+      {% if active_user.role == 'admin' %}
+      <form method="POST" action="{{ url_for('run_audit') }}">
+        <button type="submit" class="btn btn-warning btn-sm">Run Audit &amp; Notify SNS</button>
+      </form>
+      {% endif %}
+      <a href="{{ url_for('alerts') }}" class="btn btn-secondary btn-sm">Full Alert Log</a>
+    </div>
+  </div>
+  {% if recent_alerts %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Time</th>
+          <th>Type</th>
+          <th>Subject</th>
+          <th>Delivery Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for a in recent_alerts %}
+        <tr>
+          <td class="mono">{{ a.created_at }}</td>
+          <td><span class="badge badge-warning">{{ a.alert_type }}</span></td>
+          <td>{{ a.subject }}</td>
+          <td>
+            {% if a.delivered %}
+              <span class="badge badge-success">{{ a.delivery_status }}</span>
+            {% else %}
+              <span class="badge badge-danger">{{ a.delivery_status }}</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <div class="empty-state">No alerts triggered yet. Alerts automatically fire when stock falls below threshold.</div>
+  {% endif %}
+</section>
+{% endblock %}
